@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Environment (copy .env.example to .env)
+.env
+.env.*
+!.env.example
+
+# SvelteKit / Vite build output
+client/.svelte-kit/
+client/build/
+vite.config.js.timestamp-*
+
+# Playwright output
+test-results/
+playwright-report/
+blob-report/
+
+# Archives
+*.zip
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

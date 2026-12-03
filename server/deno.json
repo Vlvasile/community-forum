@@ -1,0 +1,7 @@
+{
+  "imports": {
+    "@hono/hono": "jsr:@hono/hono@^4.x.x",
+    "postgres": "npm:postgres@^3.x.x",
+    "scrypt": "jsr:@denorg/scrypt@4.4.4"
+  }
+}

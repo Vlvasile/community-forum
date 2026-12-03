@@ -1,0 +1,41 @@
+name: E2E tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Start the stack
+        run: docker compose up -d --build
+
+      - name: Wait for the client
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5173 > /dev/null && curl -sf http://localhost:5173/api/communities > /dev/null; then
+              echo "Client and API are up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Timed out waiting for the client"; exit 1
+
+      - name: Run Playwright tests
+        run: docker compose --profile test run --rm -e CI=true e2e-tests
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Shut down
+        if: always()
+        run: docker compose --profile test down -v

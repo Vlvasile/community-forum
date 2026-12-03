@@ -1,0 +1,58 @@
+services:
+  client:
+    build: client
+    restart: unless-stopped
+    volumes:
+      - ./client/src:/app/src
+    ports:
+      - 5173:5173
+    environment:
+      # Vite dev server proxies /api requests to the API container
+      API_PROXY_TARGET: http://server:8000
+    depends_on:
+      - server
+
+  server:
+    build: server
+    restart: unless-stopped
+    volumes:
+      - ./server:/app
+    ports:
+      - 8000:8000
+    env_file:
+      - .env
+    depends_on:
+      database-migrations:
+        condition: service_completed_successfully
+
+  database:
+    image: postgres:17.5
+    restart: unless-stopped
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  database-migrations:
+    image: flyway/flyway:11.10
+    env_file:
+      - .env
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - ./database-migrations:/flyway/db/migration
+    command: -connectRetries=60 -baselineOnMigrate=true migrate
+
+  e2e-tests:
+    build: e2e-tests
+    profiles: ["test"]
+    environment:
+      BASE_URL: http://client:5173
+    depends_on:
+      - client
+    volumes:
+      - ./e2e-tests/tests:/app/tests
